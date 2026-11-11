@@ -22,6 +22,29 @@ export type RunOptions = {
 
 const CHAIN_DROP_THRESHOLD = 0.8;
 
+/**
+ * Sentry puede no estar inicializado en todos los entornos (no hay DSN en
+ * producción todavía). Protegemos las llamadas para que la ingesta no
+ * explote por un error de telemetría.
+ */
+function captureSentryException(
+  exception: unknown,
+  options?: Parameters<typeof Sentry.captureException>[1],
+) {
+  if (typeof Sentry.captureException === "function") {
+    Sentry.captureException(exception, options);
+  }
+}
+
+function captureSentryMessage(
+  message: string,
+  options?: Parameters<typeof Sentry.captureMessage>[1],
+) {
+  if (typeof Sentry.captureMessage === "function") {
+    Sentry.captureMessage(message, options);
+  }
+}
+
 export async function runIngestion(opts: RunOptions): Promise<ParserRunSummary> {
   const { parser, source, storeId, affectedZones = [], dryRun } = opts;
   const startedAt = new Date();
@@ -66,7 +89,7 @@ export async function runIngestion(opts: RunOptions): Promise<ParserRunSummary> 
         rowsIngested++;
       } catch (itemErr) {
         rowsSkipped++;
-        Sentry.captureException(itemErr, {
+        captureSentryException(itemErr, {
           tags: { runId: run.id, chainId: parser.chainId },
           extra: { item },
         });
@@ -110,7 +133,7 @@ async function finalizeRun(
     : undefined;
 
   if (args.error) {
-    Sentry.captureException(args.error, { tags: { runId } });
+    captureSentryException(args.error, { tags: { runId } });
   }
 
   await prisma.ingestionRun.update({
@@ -148,7 +171,7 @@ async function checkDropThreshold(chainId: string, source: string, rowsIngested:
   if (!previous || previous.rowsIngested === 0) return;
   const ratio = rowsIngested / previous.rowsIngested;
   if (ratio < CHAIN_DROP_THRESHOLD) {
-    Sentry.captureMessage("ingestion_rows_drop", {
+    captureSentryMessage("ingestion_rows_drop", {
       level: "warning",
       tags: { chainId, source },
       extra: {
