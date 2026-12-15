@@ -8,7 +8,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(__dirname, "../../fixtures/flyers/carrefour/2026-W37.html");
 const SOURCE_URL = "https://www.carrefour.com.ar/promociones/folleto-2026-W37";
 
-describe("parseCarrefourFlyer", () => {
+// B-19 (specs/023-fix-carrefour-flyer-parser): este parser nunca funcionó contra el
+// sitio real (solo contra este fixture). Se retiró del registro de ingesta (Opción A).
+// Se dejan los tests skippeados como referencia histórica del formato esperado.
+describe.skip("parseCarrefourFlyer", () => {
   it("extrae 7 productos del fixture", async () => {
     const html = await readFile(FIXTURE, "utf8");
     const items = parseCarrefourFlyer(html, SOURCE_URL);

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * CLI de ingesta: `pnpm ingest <chain>` [--dry-run].
- * Cadenas con parser de folleto (F003): carrefour, coto, dia, jumbo, ...
- * `pcl` (F004): dispara el pipeline de Precios Claros (SEPA).
+ * F003 (parser de folleto) no tiene cadenas activas — Carrefour se retiró por B-19
+ * (specs/023-fix-carrefour-flyer-parser); ver `../chains/index.ts`.
+ * `pcl` (F004): dispara el pipeline de Precios Claros (SEPA), cubre todas las cadenas.
  */
 
 import { Command } from "commander";
@@ -16,7 +17,7 @@ const program = new Command();
 program
   .name("ingest")
   .description("Ejecuta la ingesta de una cadena o de Precios Claros (pcl)")
-  .argument("<chain>", "slug: carrefour, coto, dia, jumbo, pcl")
+  .argument("<chain>", "slug: pcl (sin cadenas de folleto activas — ver B-19)")
   .option("--dry-run", "no persiste; solo cuenta rows")
   .option("--store <id>", "storeId (folleto): default sucursal virtual de la cadena")
   .option("--zone <slug>", "zona afectada para revalidate", (v, prev: string[]) => [...prev, v], [] as string[])

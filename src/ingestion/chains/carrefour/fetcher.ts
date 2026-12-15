@@ -3,10 +3,11 @@ import { politeFetch } from "../../core/http";
 const CARREFOUR_HOME = "https://www.carrefour.com.ar";
 
 /**
- * Descubre y descarga el folleto semanal vigente de Carrefour.
- * En MVP: busca en `/promociones` un link con clase/hash conocido y baja el HTML.
- * La URL exacta cambia entre semanas; usamos heurísticas.
- * TODO: cachear metadata (URL) y auditar cambios de layout.
+ * @deprecated B-19 (specs/023-fix-carrefour-flyer-parser): esta fuente se retiró del
+ * registro de ingesta (ver `../index.ts`). El fetcher encuentra el link al folleto
+ * correctamente, pero el parser asociado (`./parser.ts`) nunca matcheó el markup real
+ * del sitio (VTEX) — solo el de un fixture de test. Carrefour está cubierto al 100%
+ * vía PCL/SEPA. Se deja el código como referencia histórica, sin uso activo.
  */
 export async function fetchCarrefourFlyer(): Promise<{ raw: string; sourceUrl: string; capturedAt: Date }> {
   const overrideUrl = process.env.CARREFOUR_FLYER_URL;

@@ -1,8 +1,11 @@
 /**
- * Parser HTML del folleto semanal de Carrefour.
- * El folleto real es JSON-LD embebido; usamos Cheerio como fallback.
- * Estructura esperada (fixture): cada producto en un `<article class="product-card">`
- * con data-attrs y texto para promo.
+ * @deprecated B-19 (specs/023-fix-carrefour-flyer-parser): este parser nunca funcionó
+ * contra el sitio real de Carrefour. Busca `<article class="product-card">`, pero el
+ * sitio real (VTEX) usa componentes `valtech-carrefourar-offline-promotions-0-x-*`
+ * completamente distintos — fue escrito y testeado solo contra el fixture de
+ * `tests/fixtures/flyers/carrefour/`, nunca validado contra producción. Se retiró
+ * del registro de ingesta (ver `../index.ts`); Carrefour está cubierto al 100% vía
+ * PCL/SEPA. Se deja el código como referencia histórica, sin uso activo.
  */
 
 import { load } from "cheerio";

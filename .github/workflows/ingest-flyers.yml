@@ -1,12 +1,13 @@
 name: Weekly Flyer Ingestion
 
+# Deshabilitado: sin cadenas con parser de folleto activo tras B-19
+# (specs/023-fix-carrefour-flyer-parser, Opción A — Carrefour retirado, cubierto por PCL).
+# Reactivar el `schedule` solo si se reescribe algún parser contra el sitio real.
 on:
-  schedule:
-    - cron: "0 11 * * 1"   # lunes 11:00 UTC = 8am ART
   workflow_dispatch:
     inputs:
       chain:
-        description: "Chain slug (carrefour|coto|dia|jumbo|all)"
+        description: "Chain slug (ninguna activa — ver specs/023-fix-carrefour-flyer-parser)"
         required: false
         default: "all"
 
@@ -19,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
+      # Carrefour removido por B-19 (parser nunca funcionó contra el sitio real).
+      # Coto/Día/Jumbo se agregan cuando sus parsers estén listos (Fase 4).
       matrix:
-        chain:
-          - carrefour
-          # Coto/Día/Jumbo se agregan cuando sus parsers estén listos (Fase 4)
+        chain: []
       fail-fast: false
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL_UNPOOLED }}
