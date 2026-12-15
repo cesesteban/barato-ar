@@ -14,6 +14,7 @@ ver [AUDIT.md](AUDIT.md) para el detalle metodológico.
 - ✅ **B-01 resuelto** (commit `0132b04`, 2026-11-08): 954/954 stores con `zone_id` seteado, re-verificado 2026-12-14 → "En tu zona" ya puebla
 - 🟡 12 features implementados, ahora 5/12 realmente completos end-to-end (subió de 4/12 al resolverse B-01); F003 pasa a ⚫ retirado (B-19 Opción A), no cuenta como completo ni como roto
 - ✅ **B-19 resuelto** (2026-12-14, Opción A): el parser de folleto Carrefour nunca funcionó contra el sitio real (VTEX, no fixture) — se retiró la fuente; Carrefour ya está 100% cubierto vía PCL. Ver `specs/023-fix-carrefour-flyer-parser/` y B-19 en AUDIT.md
+- ✅ **B-20 resuelto** (2026-12-14): el cron diario de ingesta PCL/SEPA (`ingest-pcl.yml`) venía fallando **todos los días desde al menos 2026-10-14** por una incompatibilidad `undici@8.10.2` (requiere Node ≥22.19.0) vs `node-version: 20` fijado en los workflows. Reproducido y confirmado en Docker. Fix: `node-version: 22` en todos los workflows + `engines.node` corregido en `package.json`. **Pendiente de push** para que el cron real vuelva a andar — ver B-20 en AUDIT.md
 - 🔴 Home LCP 5.9s (target 2.5s) — sin re-medir esta sesión
 - ⚫ Sin dominio propio, sin fotos, sin analytics, alerts en sandbox Resend — sin re-verificar esta sesión
 
@@ -147,6 +148,7 @@ Detalle completo en [AUDIT.md](AUDIT.md).
 - **B-01** · Todos los stores con `zone_id = NULL` — ✅ **RESUELTO** (commit `0132b04`, 2026-11-08; re-verificado 2026-12-14: 954/954 con zone_id)
 - **B-18** · Store links con prefijo "S/d " rompen búsqueda en Carrefour/VTEX — fix en `src/lib/store-links.ts` (`cleanForVTEX`) + tests ✅
 - **B-19** · Ingesta de folleto Carrefour (fuente `flyer`, no PCL) nunca funcionó contra el sitio real — `parseCarrefourFlyer()` busca markup `article.product-card` que no existe en el VTEX real (usa `valtech-carrefourar-offline-promotions-0-x-*`), escrito y testeado solo contra fixture local. **✅ RESUELTO (Opción A, 2026-12-14)**: se retiró la fuente en vez de reescribirla — Carrefour ya está 100% cubierto vía PCL/SEPA. Código marcado `@deprecated` (no borrado), cron deshabilitado. Ver `specs/023-fix-carrefour-flyer-parser/`.
+- **B-20** · El cron diario `ingest-pcl.yml` (pipeline principal de precios) falla **todos los días desde al menos 2026-10-14** — `undici@8.10.2` requiere Node ≥22.19.0, todos los workflows fijaban `node-version: 20`. Reproducido y confirmado en Docker (crash exacto en `node:20`, OK en `node:22`). **✅ RESUELTO (2026-12-14)**: `node-version: 22` en todos los workflows + `engines.node` corregido en `package.json`. ⚠️ **Pendiente de push a `main`** para que el cron real deje de fallar — hasta que eso pase, los precios no se refrescan automáticamente.
 
 ### 🟢 P2 — mejoras iterativas
 

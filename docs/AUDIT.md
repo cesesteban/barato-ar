@@ -215,6 +215,37 @@ Impacto: ninguno sobre el producto — Carrefour no pierde cobertura real. Se ci
 
 Prioridad: **P2**, resuelto sin bloquear launch. Reabrir como Opción B solo si aparece evidencia concreta de que el folleto aporta valor que PCL no tiene.
 
+**B-20 · El cron diario de ingesta PCL/SEPA está roto en CI desde hace ~2 meses — root cause: incompatibilidad `undici`/Node**
+
+Detectado al revisar el historial de GitHub Actions (`gh run list --workflow ingest-pcl.yml`): **todas las corridas desde al menos 2026-10-14 hasta hoy (2026-12-14) fallan**, sin excepción — el cron corre todos los días (`0 12 * * *`) y falla todos los días.
+
+Root cause confirmado (reproducido en Docker, sin tocar prod):
+1. `package.json` tiene `"undici": "^8.10.2"` como dependencia directa, importada en `src/ingestion/core/http.ts` (`politeFetch`), usada por `src/ingestion/pcl/extractor.ts` — o sea, cualquier `pnpm ingest pcl` la carga.
+2. `undici@8.10.2` declara `"engines": {"node": ">=22.19.0"}` en su propio `package.json`.
+3. Todos los workflows de `.github/workflows/*.yml` fijaban `node-version: 20` — por debajo del mínimo real de `undici`.
+4. Reproducido en contenedor `node:20`: `require('undici')` → `TypeError: webidl.util.markAsUncloneable is not a function` (crashea al importar, antes de llegar a cualquier lógica de negocio). En `node:22` carga sin problemas.
+5. El `package.json` del proyecto declaraba `"engines": {"node": ">=20.0.0"}` — desactualizado/incorrecto respecto a lo que `undici` realmente requiere.
+
+Por qué no se notó antes: el resto de los workflows (`ci.yml`, `alerts-scan.yml`, etc.) no importan `core/http.ts` en el mismo código path al momento de correr, así que no crasheaban — solo `ingest-pcl.yml` (y `ingest-flyers.yml`, ya deprecado por B-19) ejecutan ese import vía `pnpm ingest <chain>`. La web en Vercel tampoco lo toca en runtime (ningún route de `src/app` importa `core/http.ts`).
+
+Consistente con lo que ya decía `ESTADO_ACTUAL.md`: "última corrida PCL exitosa de todas las cadenas: 2026-11-09" — esa corrida exitosa fue casi seguro manual, desde una máquina local con Node reciente, no vía el cron de GitHub Actions (que lleva roto ininterrumpidamente desde antes de esa fecha).
+
+**Estado: ✅ RESUELTO (2026-12-14)**:
+- `package.json`: `engines.node` corregido a `>=22.19.0` (coincide con el requisito real de `undici`)
+- `.github/workflows/ingest-pcl.yml` y `ingest-flyers.yml`: `node-version: 20` → `22`
+- Por consistencia (mismo riesgo podría reaparecer en cualquier workflow nuevo que toque `core/http.ts`), se bumpeó `node-version` a `22` en el resto de los workflows también (`ci.yml`, `alerts-scan.yml`, `db-migrate-prod.yml`, `lighthouse.yml`, `normalize-weekly.yml`, `refresh-materialized-views.yml`, `reports-purge.yml`) — ninguno de estos estaba roto, el bump es preventivo
+- Validado: reproducción del crash en `node:20` + confirmación de fix en `node:22` (Docker, aislado, sin tocar DB), más `pnpm typecheck` / `pnpm test` (240 passed, 6 skipped) locales
+
+**Pendiente**: esto corrige el código fuente, pero el cron solo vuelve a funcionar una vez que este fix esté pusheado a `main` (GitHub Actions ejecuta lo que está en el branch por defecto). Hasta entonces, el pipeline de precios sigue sin refrescarse automáticamente.
+
+Impacto: **alto** — es el pipeline de datos principal del producto (F004, la fuente que sí funciona). Cada día sin este fix es un día más de precios potencialmente desactualizados en prod sin que nadie lo note (viola el espíritu del Principio II — Data Honesty del CLAUDE.md).
+
+Prioridad: **P0** — más urgente que B-10/B-12/B-17, aunque no estaba en la lista original porque nadie lo había detectado hasta ahora.
+
+### 🟡 Hallazgo relacionado, no resuelto (fuera de alcance de B-20)
+
+`normalize-weekly.yml` (`pnpm normalize:full`) también falla sistemáticamente, pero por una causa distinta: no crashea, corre el `timeout-minutes: 20` completo y se cancela. No importa `core/http.ts` — es un problema de performance/alcance del normalizador (F005), no de Node/undici. Requiere investigación aparte; no se tocó en esta sesión.
+
 ## Features spec vs realidad
 
 Reevaluación granular de F001-F012 basada en audit:
